@@ -1,0 +1,237 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Pix - Boteco 934</title>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: #111827;
+      color: #f9fafb;
+      min-height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+    }
+    .card {
+      background: #1f2937;
+      border: 1px solid #374151;
+      border-radius: 18px;
+      padding: 28px 22px;
+      width: 100%;
+      max-width: 380px;
+      text-align: center;
+      box-shadow: 0 12px 30px rgba(0, 0, 0, 0.4);
+    }
+    .badge {
+      display: inline-block;
+      background: #065f46;
+      color: #6ee7b7;
+      font-size: 12px;
+      font-weight: 700;
+      padding: 4px 12px;
+      border-radius: 999px;
+      margin-bottom: 10px;
+      letter-spacing: 0.5px;
+    }
+    h1 { font-size: 24px; margin-bottom: 4px; }
+    .subtitle { color: #9ca3af; font-size: 14px; margin-bottom: 18px; }
+    #qrcode {
+      background: #ffffff;
+      padding: 14px;
+      border-radius: 12px;
+      display: inline-block;
+      margin-bottom: 16px;
+    }
+    .valor-box {
+      margin-bottom: 14px;
+      text-align: left;
+    }
+    .valor-box label {
+      display: block;
+      font-size: 12px;
+      color: #9ca3af;
+      margin-bottom: 6px;
+    }
+    .valor-box input {
+      width: 100%;
+      padding: 10px 12px;
+      border-radius: 10px;
+      border: 1px solid #4b5563;
+      background: #111827;
+      color: #f9fafb;
+      font-size: 16px;
+    }
+    .chave-info {
+      background: #111827;
+      border: 1px dashed #4b5563;
+      border-radius: 10px;
+      padding: 10px;
+      font-size: 13px;
+      color: #d1d5db;
+      margin-bottom: 14px;
+      word-break: break-all;
+    }
+    .chave-info strong { color: #ffffff; display: block; margin-bottom: 2px; }
+    .btn {
+      width: 100%;
+      border: none;
+      border-radius: 12px;
+      padding: 14px;
+      font-size: 16px;
+      font-weight: 700;
+      cursor: pointer;
+      transition: transform 0.1s, opacity 0.2s;
+      margin-bottom: 10px;
+    }
+    .btn:active { transform: scale(0.98); }
+    .btn-primary {
+      background: #10b981;
+      color: #052e16;
+    }
+    .btn-secondary {
+      background: #374151;
+      color: #f9fafb;
+      font-size: 14px;
+      padding: 11px;
+    }
+    .status {
+      font-size: 13px;
+      color: #6ee7b7;
+      min-height: 20px;
+      margin-top: 4px;
+    }
+  </style>
+</head>
+<body>
+  <div class="card">
+    <span class="badge">PIX • BOTECO 934</span>
+    <h1>Pagar com Pix</h1>
+    <p class="subtitle">Escaneie o QR Code ou copie o código</p>
+
+    <div id="qrcode"></div>
+
+    <div class="valor-box">
+      <label for="valor">Valor (opcional — deixe em branco para valor livre):</label>
+      <input type="number" id="valor" step="0.01" min="0" placeholder="Ex: 25.00" />
+    </div>
+
+    <div class="chave-info">
+      <strong>Chave Pix (E-mail):</strong>
+      <span id="chave-texto">boteco934+ton@gmail.com</span>
+    </div>
+
+    <button class="btn btn-primary" onclick="copiarPix()">Copiar Pix Copia e Cola</button>
+    <button class="btn btn-secondary" onclick="copiarChave()">Copiar apenas a Chave (E-mail)</button>
+
+    <div class="status" id="status"></div>
+  </div>
+
+  <script>
+    const PIX_KEY = "boteco934+ton@gmail.com";
+    const MERCHANT_NAME = "BOTECO 934";      // Máx. 25 caracteres, sem acentos
+    const MERCHANT_CITY = "PETROLINA";       // Máx. 15 caracteres, sem acentos
+    const TXID = "BOTECO934";                // Identificador simples (até 25 chars)
+
+    let currentPayload = "";
+    let qrInstance = null;
+
+    function field(id, value) {
+      const len = String(value.length).padStart(2, "0");
+      return id + len + value;
+    }
+
+    function crc16(str) {
+      let crc = 0xFFFF;
+      for (let i = 0; i < str.length; i++) {
+        crc ^= str.charCodeAt(i) << 8;
+        for (let j = 0; j < 8; j++) {
+          if ((crc & 0x8000) !== 0) {
+            crc = ((crc << 1) ^ 0x1021) & 0xFFFF;
+          } else {
+            crc = (crc << 1) & 0xFFFF;
+          }
+        }
+      }
+      return crc.toString(16).toUpperCase().padStart(4, "0");
+    }
+
+    function gerarPayloadPix(valor) {
+      const merchantAccount =
+        field("00", "br.gov.bcb.pix") +
+        field("01", PIX_KEY);
+
+      let payload =
+        field("00", "01") +
+        field("26", merchantAccount) +
+        field("52", "0000") +
+        field("53", "986");
+
+      if (valor && Number(valor) > 0) {
+        payload += field("54", Number(valor).toFixed(2));
+      }
+
+      payload +=
+        field("58", "BR") +
+        field("59", MERCHANT_NAME.slice(0, 25)) +
+        field("60", MERCHANT_CITY.slice(0, 15)) +
+        field("62", field("05", TXID)) +
+        "6304";
+
+      return payload + crc16(payload);
+    }
+
+    function atualizarPix() {
+      const valor = document.getElementById("valor").value;
+      currentPayload = gerarPayloadPix(valor);
+
+      const qrContainer = document.getElementById("qrcode");
+      qrContainer.innerHTML = "";
+      qrInstance = new QRCode(qrContainer, {
+        text: currentPayload,
+        width: 190,
+        height: 190,
+        colorDark: "#000000",
+        colorLight: "#ffffff",
+        correctLevel: QRCode.CorrectLevel.M
+      });
+    }
+
+    function mostrarStatus(msg) {
+      const el = document.getElementById("status");
+      el.textContent = msg;
+      setTimeout(() => { el.textContent = ""; }, 2500);
+    }
+
+    async function copiarTexto(texto, mensagemSucesso) {
+      try {
+        await navigator.clipboard.writeText(texto);
+        mostrarStatus(mensagemSucesso);
+      } catch {
+        const temp = document.createElement("textarea");
+        temp.value = texto;
+        document.body.appendChild(temp);
+        temp.select();
+        document.execCommand("copy");
+        document.body.removeChild(temp);
+        mostrarStatus(mensagemSucesso);
+      }
+    }
+
+    function copiarPix() {
+      copiarTexto(currentPayload, "Pix Copia e Cola copiado!");
+    }
+
+    function copiarChave() {
+      copiarTexto(PIX_KEY, "Chave Pix copiada!");
+    }
+
+    document.getElementById("valor").addEventListener("input", atualizarPix);
+    atualizarPix();
+  </script>
+</body>
+</html>
