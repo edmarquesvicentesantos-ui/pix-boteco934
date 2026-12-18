@@ -56,9 +56,9 @@
       border: none;
       background: transparent;
       color: #9ca3af;
-      font-size: 14px;
+      font-size: 13px;
       font-weight: 600;
-      padding: 10px;
+      padding: 10px 6px;
       border-radius: 9px;
       cursor: pointer;
     }
@@ -72,9 +72,14 @@
       font-weight: 800;
       box-shadow: 0 4px 14px rgba(249, 115, 22, 0.5);
     }
+    .tab.active[onclick*="wifi"] {
+      background: #3b82f6;
+      color: #ffffff;
+      font-weight: 700;
+    }
     .panel { display: none; }
     .panel.active { display: block; }
-    #qrcode {
+    .qr-box {
       background: #ffffff;
       padding: 12px;
       border-radius: 12px;
@@ -117,6 +122,7 @@
     }
     .btn-primary { background: #10b981; color: #052e16; }
     .btn-secondary { background: #374151; color: #f9fafb; font-size: 13px; padding: 10px; }
+    .btn-wifi { background: #3b82f6; color: #ffffff; }
     .btn-google {
       background: linear-gradient(135deg, #facc15 0%, #f97316 100%);
       color: #111827;
@@ -144,15 +150,16 @@
   <div class="app">
     <span class="badge">BOTECO 934</span>
     <h1>Atendimento Rápido</h1>
-    <p class="subtitle">Pague com Pix ou avalie sua experiência</p>
+    <p class="subtitle">Pague com Pix, avalie ou conecte ao Wi-Fi</p>
 
     <div class="tabs">
       <button class="tab active" onclick="abrirAba('pix', this)">Pagar Pix</button>
       <button class="tab" onclick="abrirAba('avaliar', this)">Avaliar</button>
+      <button class="tab" onclick="abrirAba('wifi', this)">Wi-Fi</button>
     </div>
 
     <div id="pix" class="panel active">
-      <div id="qrcode"></div>
+      <div id="qrcode" class="qr-box"></div>
       <div class="valor-box">
         <label for="valor">Valor (opcional — deixe em branco para livre):</label>
         <input type="number" id="valor" step="0.01" min="0" placeholder="Ex: 25.00" />
@@ -177,6 +184,22 @@
       </a>
     </div>
 
+    <div id="wifi" class="panel">
+      <div id="qrcode-wifi" class="qr-box"></div>
+      <div class="chave-info">
+        <strong>Rede (Wi-Fi):</strong>
+        <span id="wifi-ssid"></span>
+      </div>
+      <div class="chave-info">
+        <strong>Senha:</strong>
+        <span id="wifi-pass"></span>
+      </div>
+      <button class="btn btn-wifi" onclick="copiarSenhaWifi()">Copiar Senha do Wi-Fi</button>
+      <p style="font-size:12px; color:#9ca3af; margin-top:4px;">
+        Aponte a câmera para o QR Code ou copie a senha acima.
+      </p>
+    </div>
+
     <div class="status" id="status"></div>
   </div>
 
@@ -187,7 +210,12 @@
     const TXID = "BOTECO934";
     const GOOGLE_REVIEW_URL = "https://search.google.com/local/writereview?placeid=ChIJbXLjE_JxcwcRx-24eHKoLys&source=g.page.m.ia._&laa=nmx-review-solicitation-ia2";
 
+    const WIFI_SSID = "brisa-lavajatodamangueira";
+    const WIFI_PASS = "Boteco934";
+
     document.getElementById("link-google").href = GOOGLE_REVIEW_URL;
+    document.getElementById("wifi-ssid").textContent = WIFI_SSID;
+    document.getElementById("wifi-pass").textContent = WIFI_PASS;
 
     let currentPayload = "";
 
@@ -229,6 +257,13 @@
       new QRCode(qr, { text: currentPayload, width: 180, height: 180, colorDark: "#000000", colorLight: "#ffffff", correctLevel: QRCode.CorrectLevel.M });
     }
 
+    function gerarQrWifi() {
+      const qrWifi = document.getElementById("qrcode-wifi");
+      qrWifi.innerHTML = "";
+      const wifiPayload = `WIFI:T:WPA;S:${WIFI_SSID};P:${WIFI_PASS};;`;
+      new QRCode(qrWifi, { text: wifiPayload, width: 180, height: 180, colorDark: "#000000", colorLight: "#ffffff", correctLevel: QRCode.CorrectLevel.M });
+    }
+
     function mostrarStatus(msg) {
       const el = document.getElementById("status");
       el.textContent = msg;
@@ -252,9 +287,11 @@
 
     function copiarPix() { copiarTexto(currentPayload, "Pix Copia e Cola copiado!"); }
     function copiarChave() { copiarTexto(PIX_KEY, "Chave Pix copiada!"); }
+    function copiarSenhaWifi() { copiarTexto(WIFI_PASS, "Senha do Wi-Fi copiada!"); }
 
     document.getElementById("valor").addEventListener("input", atualizarPix);
     atualizarPix();
+    gerarQrWifi();
   </script>
 </body>
 </html>
